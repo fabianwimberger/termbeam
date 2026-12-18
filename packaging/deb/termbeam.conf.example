@@ -1,0 +1,9 @@
+# termbeam sender configuration (installed as /etc/termbeam/termbeam.conf)
+# Owned by root:termbeam with mode 0640 so members of the termbeam group can
+# use the shared system passphrase. Quote values with spaces or special
+# characters; backslashes and double quotes are escaped inside quotes.
+#
+# With a password line, every transfer is encrypted with AES-256-GCM using a
+# key derived from the passphrase (PBKDF2-HMAC-SHA256). Receive it in the web
+# receiver and enter the same passphrase there.
+password = "change-me"

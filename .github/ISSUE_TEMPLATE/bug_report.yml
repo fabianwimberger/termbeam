@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a problem with termbeam
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste passphrases, private logs or other sensitive data. Report
+        security issues privately through the Security link instead.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `termbeam --version`, `termbeam-decode --version` or the commit SHA
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - termbeam sender
+        - termbeam-decode
+        - browser receiver (web/)
+        - Debian package
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What did you run, what did you expect and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, terminal, Rust version, browser or phone, and camera or screenshot setup
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Relevant output
+      description: Error messages or command output with sensitive data removed
+      render: text

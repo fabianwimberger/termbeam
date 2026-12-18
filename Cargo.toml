@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/cli",
+    "crates/decode",
+    "crates/integration",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+authors = ["Fabian Wimberger <fabian.wimberger@proton.me>"]
+license = "MIT"
+repository = "https://github.com/fabianwimberger/termbeam"
+homepage = "https://github.com/fabianwimberger/termbeam"
+
+[workspace.dependencies]
+termbeam-core = { path = "crates/core" }
+termbeam = { path = "crates/cli" }
+rxing = { version = "0.9.4", default-features = false }
+qrcode = { version = "0.15", default-features = false }
+image = { version = "0.25", default-features = false }
+ctrlc = { version = "3.5", features = ["termination"] }
+terminal_size = "0.4"
+barcodes = "0.3"
+crc32fast = "1.4"
+sha2 = "0.11"
+zstd = "0.14"
+hex = "0.4"
+aes-gcm = { version = "0.11", features = ["zeroize"] }
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
+getrandom = "0.3"
+zeroize = "1.9"
+libc = "0.2"
+
+[profile.dev.package.sha2]
+opt-level = 3

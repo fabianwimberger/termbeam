@@ -1,0 +1,98 @@
+#!/bin/sh
+set -e
+
+CONFIG_DIR="${TERMBEAM_CONFIG_DIR:-/etc/termbeam}"
+CONFIG_FILE="$CONFIG_DIR/termbeam.conf"
+CONFMODULE="${TERMBEAM_DEBCONF_CONFMODULE:-/usr/share/debconf/confmodule}"
+NL='
+'
+CR="$(printf '\r')"
+
+ensure_group() {
+    if ! getent group termbeam >/dev/null 2>&1; then
+        groupadd --system termbeam
+    fi
+}
+
+escape_password() {
+    printf '%s' "$1" | LC_ALL=C sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+write_password() {
+    escaped="$(escape_password "$1")"
+    ensure_group
+    install -d -m 0755 "$CONFIG_DIR"
+    tmp="$(mktemp "$CONFIG_DIR/.termbeam.conf.XXXXXX")"
+    if [ -f "$CONFIG_FILE" ]; then
+        awk '!/^[[:space:]]*password[[:space:]]*=/ { print }' "$CONFIG_FILE" > "$tmp"
+    else
+        {
+            printf '# termbeam sender configuration\n'
+            printf '# Readable by root and members of the termbeam group.\n'
+            printf '# Set a password line to encrypt transfers automatically.\n'
+        } > "$tmp"
+    fi
+    printf 'password = "%s"\n' "$escaped" >> "$tmp"
+    chown root:termbeam "$tmp"
+    chmod 0640 "$tmp"
+    mv -f "$tmp" "$CONFIG_FILE"
+}
+
+clear_password() {
+    if [ -f "$CONFIG_FILE" ] && \
+        grep -Eq '^[[:space:]]*password[[:space:]]*=' "$CONFIG_FILE"; then
+        tmp="$(mktemp "$CONFIG_DIR/.termbeam.conf.XXXXXX")"
+        awk '!/^[[:space:]]*password[[:space:]]*=/ { print }' "$CONFIG_FILE" > "$tmp"
+        if grep -Eqv '^[[:space:]]*(#|$)' "$tmp"; then
+            if ! chmod --reference="$CONFIG_FILE" "$tmp" 2>/dev/null; then
+                chmod 0640 "$tmp"
+            fi
+            chown --reference="$CONFIG_FILE" "$tmp" 2>/dev/null || true
+            mv -f "$tmp" "$CONFIG_FILE"
+        else
+            rm -f "$tmp"
+            rm -f "$CONFIG_FILE"
+        fi
+    fi
+}
+
+case "$1" in
+    configure|reconfigure)
+        password=""
+        apply_clear=1
+        if [ -e "$CONFMODULE" ]; then
+            . "$CONFMODULE"
+            db_version 2.0 || true
+            db_get termbeam/password || true
+            password="${RET:-}"
+            db_get termbeam/password_apply || true
+            case "${RET:-}" in
+                false|0)
+                    apply_clear=0
+                    ;;
+            esac
+        fi
+        if [ -z "$password" ] && [ -n "${TERMBEAM_PASSWORD:-}" ]; then
+            password="$TERMBEAM_PASSWORD"
+        fi
+
+        if [ -n "$password" ]; then
+            case "$password" in
+                *"$NL"*|*"$CR"*)
+                    printf 'termbeam: passphrase must not contain newline characters\n' >&2
+                    if command -v db_reset >/dev/null 2>&1; then
+                        db_reset termbeam/password || true
+                    fi
+                    exit 1
+                    ;;
+            esac
+            write_password "$password"
+        elif [ "$apply_clear" = 1 ]; then
+            clear_password
+        fi
+        if command -v db_reset >/dev/null 2>&1; then
+            db_reset termbeam/password || true
+        fi
+        ;;
+esac
+exit 0

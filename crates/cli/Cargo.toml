@@ -1,0 +1,33 @@
+[package]
+name = "termbeam"
+description = "Terminal sender for termbeam optical file transfers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "termbeam"
+path = "src/lib.rs"
+
+[[bin]]
+name = "termbeam"
+path = "src/main.rs"
+
+[dependencies]
+termbeam-core = { workspace = true }
+# The minimal aztec+encoders feature set does not compile without an encoding
+# backend (rxing's own compile_error! guard). Use encoding_rs rather than
+# `no_character_set_support` so rxing's CharacterSet implementation stays real
+# when the decoder crate unifies its rxing features in the same build.
+rxing = { workspace = true, features = ["aztec", "encoders", "encoding_rs"] }
+qrcode = { workspace = true }
+ctrlc = { workspace = true }
+terminal_size = { workspace = true }
+libc = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+barcodes = { workspace = true }

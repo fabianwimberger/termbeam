@@ -1,0 +1,28 @@
+[package]
+name = "termbeam-decode"
+description = "PC decoder for termbeam optical file transfers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "termbeam_decode"
+path = "src/lib.rs"
+
+[[bin]]
+name = "termbeam-decode"
+path = "src/main.rs"
+
+[dependencies]
+termbeam-core = { workspace = true }
+termbeam = { workspace = true }
+rxing = { workspace = true, features = ["aztec", "qrcode", "decoders", "multi_barcode_readers", "encoding_rs"] }
+image = { workspace = true, features = ["png", "jpeg"] }
+ctrlc = { workspace = true }
+getrandom = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]

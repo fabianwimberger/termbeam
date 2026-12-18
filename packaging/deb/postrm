@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = purge ]; then
+    CONFIG_DIR="${TERMBEAM_CONFIG_DIR:-/etc/termbeam}"
+    CONFMODULE="${TERMBEAM_DEBCONF_CONFMODULE:-/usr/share/debconf/confmodule}"
+    if [ -e "$CONFMODULE" ]; then
+        . "$CONFMODULE"
+        db_version 2.0 || true
+        db_purge || true
+    fi
+    rm -f "$CONFIG_DIR/termbeam.conf"
+    rmdir "$CONFIG_DIR" 2>/dev/null || true
+    if getent group termbeam >/dev/null 2>&1; then
+        members="$(getent group termbeam | awk -F: '{print $4}')"
+        if [ -z "$members" ]; then
+            groupdel termbeam 2>/dev/null || true
+        fi
+    fi
+fi
+exit 0

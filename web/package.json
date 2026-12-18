@@ -1,0 +1,16 @@
+{
+  "name": "termbeam-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser receiver for termbeam optical file transfers",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fabianwimberger/termbeam.git",
+    "directory": "web"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

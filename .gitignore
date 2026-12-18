@@ -1,0 +1,12 @@
+/target/
+**/*.rs.bk
+Cargo.lock.orig
+
+# Build outputs
+dist/
+web/node_modules/
+
+# Editor and OS files
+.idea/
+*.iml
+.DS_Store

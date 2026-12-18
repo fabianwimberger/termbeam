@@ -1,0 +1,21 @@
+[package]
+name = "termbeam-core"
+description = "Core protocol, encryption, compression and fountain coding for termbeam"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+crc32fast = { workspace = true }
+sha2 = { workspace = true }
+zstd = { workspace = true }
+aes-gcm = { workspace = true }
+pbkdf2 = { workspace = true }
+getrandom = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+hex = { workspace = true }

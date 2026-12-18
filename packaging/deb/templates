@@ -1,0 +1,14 @@
+Template: termbeam/password
+Type: password
+Description: Passphrase for termbeam transfers:
+ termbeam encrypts files sent to the browser receiver with this passphrase
+ (AES-256-GCM, key derived with PBKDF2-HMAC-SHA256). Leave this field empty to
+ disable encryption by default; reconfiguring with an empty answer removes any
+ stored passphrase. A passphrase set here is stored in
+ /etc/termbeam/termbeam.conf, owned by root:termbeam with mode 0640, so
+ members of the termbeam group can read it.
+
+Template: termbeam/password_apply
+Type: boolean
+Default: true
+Description: internal termbeam installer state

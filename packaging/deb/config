@@ -1,0 +1,35 @@
+#!/bin/sh
+set -e
+
+CONFIG_FILE="${TERMBEAM_CONFIG_DIR:-/etc/termbeam}/termbeam.conf"
+CONFMODULE="${TERMBEAM_DEBCONF_CONFMODULE:-/usr/share/debconf/confmodule}"
+
+if [ -n "${TERMBEAM_PASSWORD:-}" ]; then
+    if [ -e "$CONFMODULE" ]; then
+        . "$CONFMODULE"
+        db_version 2.0 || true
+        db_set termbeam/password "$TERMBEAM_PASSWORD" || true
+        db_fset termbeam/password seen true || true
+        db_set termbeam/password_apply true || true
+    fi
+    exit 0
+fi
+
+if [ ! -e "$CONFMODULE" ]; then
+    exit 0
+fi
+. "$CONFMODULE"
+db_version 2.0 || true
+
+if [ -f "$CONFIG_FILE" ] && \
+    grep -Eq '^[[:space:]]*password[[:space:]]*=' "$CONFIG_FILE" 2>/dev/null && \
+    [ -z "${DEBCONF_REDISPLAY:-}" ]; then
+    db_fset termbeam/password seen true || true
+    db_set termbeam/password_apply false || true
+    exit 0
+fi
+
+db_set termbeam/password_apply true || true
+db_input high termbeam/password || true
+db_go || true
+exit 0

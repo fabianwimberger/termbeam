@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0d1117" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:"
+    />
+    <title>termbeam receiver</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <div class="brand-mark" aria-hidden="true">▚</div>
+        <div>
+          <h1>termbeam</h1>
+          <p class="tagline">Receive scanned terminal transfers in your browser. No app install.</p>
+        </div>
+      </header>
+
+      <section class="card scanner" aria-labelledby="scanner-heading">
+        <div class="card-head">
+          <h2 id="scanner-heading">Camera</h2>
+          <span class="badge" id="encryption-badge" hidden>Encrypted</span>
+        </div>
+        <div class="viewport" id="viewport">
+          <video id="video" playsinline muted autoplay aria-label="Camera preview"></video>
+          <div class="viewport-placeholder" id="viewport-placeholder">
+            <div class="scan-frame" aria-hidden="true"></div>
+            <p>Start the camera, then point it at the animated code in the terminal.</p>
+          </div>
+          <div class="progress-overlay" id="progress-overlay" hidden>
+            <span id="progress-overlay-text">0 / 0</span>
+          </div>
+        </div>
+        <div class="controls">
+          <button type="button" class="primary" id="start-button">Start camera</button>
+          <button type="button" id="reset-button" hidden>Start over</button>
+          <label class="file-button">
+            <span>Use photo</span>
+            <input id="photo-input" type="file" accept="image/*" capture="environment" hidden />
+          </label>
+        </div>
+        <div class="status-row" aria-live="polite">
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <p class="status" id="status">Idle. Start the camera or choose a photo.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="passphrase-heading">
+        <div class="card-head">
+          <h2 id="passphrase-heading">Passphrase</h2>
+          <span class="hint">only for encrypted transfers</span>
+        </div>
+        <div class="password-row">
+          <label class="sr-only" for="password">Passphrase</label>
+          <input
+            id="password"
+            type="password"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Enter passphrase"
+          />
+          <button type="button" class="secondary" id="decrypt-button" hidden>Decrypt</button>
+        </div>
+        <p class="fineprint">The passphrase stays in this tab and is never sent anywhere.</p>
+      </section>
+
+      <section class="card result" id="result-card" hidden aria-labelledby="result-heading">
+        <div class="card-head">
+          <h2 id="result-heading">Received</h2>
+          <span class="badge ok" id="result-meta"></span>
+        </div>
+        <pre class="preview" id="result-preview" tabindex="0"></pre>
+        <div class="controls">
+          <button type="button" class="primary" id="download-button">Download</button>
+          <button type="button" id="copy-button">Copy text</button>
+        </div>
+        <p class="fineprint" id="copy-status" aria-live="polite"></p>
+      </section>
+
+      <footer class="footnote">
+        <p>
+          Scanning and decoding happen locally in this page. No uploads, accounts or tracking.
+          WebCrypto decoding and camera access need HTTPS (or localhost).
+        </p>
+      </footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

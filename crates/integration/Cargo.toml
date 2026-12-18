@@ -1,0 +1,18 @@
+[package]
+name = "termbeam-integration-tests"
+description = "Integration tests for termbeam"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+termbeam-core = { workspace = true }
+termbeam = { workspace = true }
+qrcode = { workspace = true }
+barcodes = { workspace = true }
+crc32fast = { workspace = true }
+sha2 = { workspace = true }
