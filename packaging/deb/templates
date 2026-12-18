@@ -10,5 +10,5 @@ Description: Passphrase for termbeam transfers:
 
 Template: termbeam/password_apply
 Type: boolean
-Default: true
+Default: false
 Description: internal termbeam installer state

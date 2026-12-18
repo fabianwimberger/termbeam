@@ -62,7 +62,7 @@ db_version() {
 db_get() {
     case "$1" in
         termbeam/password) RET="${FAKE_DB_PASSWORD:-}" ;;
-        termbeam/password_apply) RET="${FAKE_DB_APPLY:-true}" ;;
+        termbeam/password_apply) RET="${FAKE_DB_APPLY:-false}" ;;
         *) RET="" ;;
     esac
     return 0
@@ -100,12 +100,23 @@ run_postinst() {
     local confdir="$1"
     local password="$2"
     local confmodule="${3:-$TMP/no-confmodule}"
-    env -u DEBCONF_REDISPLAY -u FAKE_DB_PASSWORD -u FAKE_DB_APPLY \
-        PATH="$STUB:$PATH" \
-        TERMBEAM_CONFIG_DIR="$confdir" \
-        TERMBEAM_DEBCONF_CONFMODULE="$confmodule" \
-        TERMBEAM_PASSWORD="$password" \
-        "$ROOT/packaging/deb/postinst" configure
+    local apply="${4:-}"
+    if [ -n "$apply" ]; then
+        env -u DEBCONF_REDISPLAY -u FAKE_DB_PASSWORD \
+            PATH="$STUB:$PATH" \
+            TERMBEAM_CONFIG_DIR="$confdir" \
+            TERMBEAM_DEBCONF_CONFMODULE="$confmodule" \
+            TERMBEAM_PASSWORD="$password" \
+            FAKE_DB_APPLY="$apply" \
+            "$ROOT/packaging/deb/postinst" configure
+    else
+        env -u DEBCONF_REDISPLAY -u FAKE_DB_PASSWORD -u FAKE_DB_APPLY \
+            PATH="$STUB:$PATH" \
+            TERMBEAM_CONFIG_DIR="$confdir" \
+            TERMBEAM_DEBCONF_CONFMODULE="$confmodule" \
+            TERMBEAM_PASSWORD="$password" \
+            "$ROOT/packaging/deb/postinst" configure
+    fi
 }
 
 # 1. Fresh install without a passphrase must not create a config file.
@@ -179,7 +190,7 @@ custom = keep
 password = "old"
 EOF
 chmod 0640 "$C6/termbeam.conf"
-run_postinst "$C6" ""
+run_postinst "$C6" "" "$FAKE_CONF" "true"
 [[ -f "$C6/termbeam.conf" ]] || fail "config with other keys was removed"
 grep -Fx 'custom = keep' "$C6/termbeam.conf" >/dev/null || fail "other key lost"
 grep -Fx '# header' "$C6/termbeam.conf" >/dev/null || fail "comment lost"
@@ -197,7 +208,7 @@ cat > "$C7/termbeam.conf" <<'EOF'
 # termbeam sender configuration
 password = "old"
 EOF
-run_postinst "$C7" ""
+run_postinst "$C7" "" "$FAKE_CONF" "true"
 [[ ! -e "$C7/termbeam.conf" ]] || fail "comments-only config was not removed"
 pass "empty reconfigure removes password-only config"
 
@@ -227,6 +238,24 @@ env PATH="$STUB:$PATH" \
 grep -Fx 'password = "keep"' "$C9/termbeam.conf" >/dev/null || fail "apply=false cleared existing config"
 pass "config skip marker preserves existing password"
 
+# 9b. Direct dpkg -i upgrade (config script not run) with unset/default-false marker preserves config.
+reset_logs
+C9B="$TMP/c9b"
+mkdir -p "$C9B"
+printf 'password = "keep"\n' > "$C9B/termbeam.conf"
+run_postinst "$C9B" "" "$FAKE_CONF"
+grep -Fx 'password = "keep"' "$C9B/termbeam.conf" >/dev/null || fail "unset apply marker cleared existing config"
+pass "unset default-false apply marker preserves existing password"
+
+# 9c. Direct dpkg -i upgrade with no confmodule also preserves config.
+reset_logs
+C9C="$TMP/c9c"
+mkdir -p "$C9C"
+printf 'password = "keep"\n' > "$C9C/termbeam.conf"
+run_postinst "$C9C" ""
+grep -Fx 'password = "keep"' "$C9C/termbeam.conf" >/dev/null || fail "missing confmodule cleared existing config"
+pass "missing confmodule preserves existing password"
+
 # 10. Config script marks skipped existing config so postinst does not clear it.
 reset_logs
 C10="$TMP/c10"
@@ -242,6 +271,40 @@ if grep -q '^db_input' "$LOG/debconf.log"; then
     fail "config script prompted for existing password"
 fi
 pass "config script skips prompt and sets apply marker"
+
+# 10b. Config script sets apply=true when prompting, handling TERMBEAM_PASSWORD or redisplaying.
+reset_logs
+C10B="$TMP/c10b"
+mkdir -p "$C10B"
+env -u DEBCONF_REDISPLAY PATH="$STUB:$PATH" \
+    TERMBEAM_CONFIG_DIR="$C10B" \
+    TERMBEAM_DEBCONF_CONFMODULE="$FAKE_CONF" \
+    TERMBEAM_PASSWORD="" \
+    "$ROOT/packaging/deb/config" configure
+grep -Fx 'db_set apply true' "$LOG/debconf.log" >/dev/null || fail "config prompt did not set apply=true"
+grep -q '^db_input high termbeam/password' "$LOG/debconf.log" || fail "config did not prompt for password"
+
+reset_logs
+env -u DEBCONF_REDISPLAY PATH="$STUB:$PATH" \
+    TERMBEAM_CONFIG_DIR="$C10B" \
+    TERMBEAM_DEBCONF_CONFMODULE="$FAKE_CONF" \
+    TERMBEAM_PASSWORD="env pass" \
+    "$ROOT/packaging/deb/config" configure
+grep -Fx 'db_set apply true' "$LOG/debconf.log" >/dev/null || fail "TERMBEAM_PASSWORD did not set apply=true"
+grep -Fx 'db_set termbeam/password' "$LOG/debconf.log" >/dev/null || fail "TERMBEAM_PASSWORD not stored"
+
+reset_logs
+C10C="$TMP/c10c"
+mkdir -p "$C10C"
+printf 'password = "keep"\n' > "$C10C/termbeam.conf"
+env DEBCONF_REDISPLAY=1 PATH="$STUB:$PATH" \
+    TERMBEAM_CONFIG_DIR="$C10C" \
+    TERMBEAM_DEBCONF_CONFMODULE="$FAKE_CONF" \
+    TERMBEAM_PASSWORD="" \
+    "$ROOT/packaging/deb/config" configure
+grep -Fx 'db_set apply true' "$LOG/debconf.log" >/dev/null || fail "redisplay config did not set apply=true"
+grep -q '^db_input high termbeam/password' "$LOG/debconf.log" || fail "redisplay config did not prompt for password"
+pass "config script sets apply=true on prompt, prefix password and redisplay"
 
 # 11. Purge removes config, directory, purges debconf and removes an empty group.
 reset_logs

@@ -24,5 +24,6 @@ image = { workspace = true, features = ["png", "jpeg"] }
 ctrlc = { workspace = true }
 getrandom = { workspace = true }
 zeroize = { workspace = true }
+libc = { workspace = true }
 
 [dev-dependencies]

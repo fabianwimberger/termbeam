@@ -46,14 +46,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `dpkg-reconfigure termbeam` now updates the password line while preserving
   other config lines, and an empty answer clears the stored password and
-  removes the file when only comments or blank lines remain; purge removes the
-  config file, purges debconf data and removes an empty `termbeam` group.
+  removes the file when only comments or blank lines remain; normal and direct
+  `dpkg -i` upgrades preserve an existing stored password unless a new one is
+  configured; purge removes the config file, purges debconf data and removes
+  an empty `termbeam` group.
 - `termbeam-decode` now writes output atomically through a same-directory
-  mode-`0600` temporary file, handles `--repeat` correctly and interrupts sleeps
-  promptly on Ctrl-C or timeout.
+  mode-`0600` temporary file, handles `--repeat` correctly, and interrupts
+  sleeps and blocked raw stdin reads promptly on Ctrl-C or timeout. `--timeout`
+  applies to `--watch`, `--repeat` and `--raw` but not one-shot image runs.
 - Fixed CLI config parsing for quoted and escaped values with errors on
   malformed quotes or escapes, and corrected documentation for encrypted
-  `--symbol` sizing and config preseed examples.
+  `--symbol` sizing, debconf preseed lines (four `owner question type value`
+  fields with type `password`), HTTPS/WebCrypto requirements and config
+  precedence.
 
 ### Changed
 
@@ -65,4 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `fabian.wimberger@proton.me`.
 - Updated documentation and tests for parser limits, receiver bounds,
   encrypted vectors, web zstd edge cases, CLI config behavior, decoder atomic
-  writes and packaging checks (`scripts/test-deb-packaging.sh`).
+  writes, blocked raw stdin timeout/interruption, direct-upgrade password
+  preservation and packaging checks (`scripts/test-deb-packaging.sh`).
+- The Debian package build now declares a `passwd` dependency and public
+  `Homepage` metadata and verifies required GLIBC symbol versions against the
+  2.35 baseline.

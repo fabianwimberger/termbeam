@@ -204,8 +204,8 @@ equation has one unknown, the receiver simply waits for more frames.
 When all `k` source blocks are solved, concatenate them in index order and
 truncate to `stored_len`:
 
-- Unencrypted: require `SHA-256(plain)[0..8] == hash_prefix`, decompress the
-  zstd frame and require the decompressed length to equal `plain_len`.
+- Unencrypted: decompress the zstd frame, require the decompressed length to
+  equal `plain_len`, then compare `SHA-256(plain)[0..8]` with `hash_prefix`.
 - Encrypted: require `SHA-256(stored)[0..8] == hash_prefix`, derive the key,
   decrypt and verify the GCM tag + AAD, then decompress the zstd frame and
   require the decompressed length to equal `plain_len`.

@@ -2,7 +2,9 @@ use std::env;
 use std::ffi::OsString;
 use std::fmt;
 use std::fs::{self, File};
-use std::io::{self, Read, Write};
+#[cfg(not(unix))]
+use std::io::Read;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -42,7 +44,7 @@ OPTIONS:
         --watch <FILE>     Poll a screenshot file for new versions until complete
         --raw <WxH>        Read raw RGB24 frames of WxH pixels from stdin
         --repeat           With IMAGE inputs: cycle through the images until complete
-        --timeout <SECONDS>  Stop with an error if not complete in time (watch/repeat)
+        --timeout <SECONDS>  Stop with an error if not complete in time (watch/repeat/raw)
         --poll-ms <N>      Poll interval for --watch in milliseconds (default: 50)
         --password-file <F> Decrypt with the passphrase on the first line of FILE
         --config <FILE>    Read password = ... from FILE for decryption
@@ -735,6 +737,7 @@ fn run_watch(
     }
 }
 
+#[derive(Debug)]
 enum FrameRead {
     Frame,
     Eof,
@@ -747,15 +750,21 @@ fn run_raw(
     options: &Options,
     scanner: &mut Scanner,
 ) -> Result<Option<Vec<u8>>, CliError> {
-    let stdin = io::stdin();
-    let mut reader = stdin.lock();
     let mut frame = vec![0u8; frame_bytes];
     let start = Instant::now();
+    #[cfg(not(unix))]
+    let stdin = io::stdin();
+    #[cfg(not(unix))]
+    let mut reader = stdin.lock();
 
     loop {
         check_interrupted()?;
         check_deadline(start, options.timeout)?;
-        match read_frame(&mut reader, &mut frame)? {
+        #[cfg(unix)]
+        let frame_read = read_raw_frame(libc::STDIN_FILENO, &mut frame, start, options.timeout)?;
+        #[cfg(not(unix))]
+        let frame_read = read_frame(&mut reader, &mut frame)?;
+        match frame_read {
             FrameRead::Eof => return Ok(None),
             FrameRead::Frame => {}
         }
@@ -766,6 +775,125 @@ fn run_raw(
     }
 }
 
+fn truncated_raw_frame(offset: usize, expected: usize) -> CliError {
+    CliError::Io {
+        context: format!("truncated raw frame: got {offset} of {expected} bytes"),
+        source: io::Error::new(io::ErrorKind::UnexpectedEof, "truncated raw frame"),
+    }
+}
+
+#[cfg(unix)]
+const RAW_POLL_SLICE_MS: u64 = 20;
+
+/// Waits until `fd` has input, an EOF/error condition, or the timeout or
+/// interrupt check fires. The short poll slices keep SIGINT/SIGTERM
+/// responsive even though the signal handler is installed with SA_RESTART.
+#[cfg(unix)]
+fn wait_for_raw_frame(
+    fd: std::os::fd::RawFd,
+    start: Instant,
+    timeout: Option<Duration>,
+) -> Result<(), CliError> {
+    loop {
+        check_interrupted()?;
+        check_deadline(start, timeout)?;
+        let wait_ms = match timeout {
+            Some(timeout) => {
+                let remaining = timeout.saturating_sub(start.elapsed());
+                if remaining.is_zero() {
+                    return Err(CliError::TimedOut { timeout });
+                }
+                remaining
+                    .as_millis()
+                    .clamp(1, u128::from(RAW_POLL_SLICE_MS)) as libc::c_int
+            }
+            None => RAW_POLL_SLICE_MS as libc::c_int,
+        };
+        let mut descriptor = libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: `descriptor` is a valid pollfd and `nfds` matches the slice length.
+        let result = unsafe { libc::poll(&mut descriptor, 1, wait_ms) };
+        if result < 0 {
+            let err = io::Error::last_os_error();
+            if err.kind() == io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(CliError::Io {
+                context: "failed to wait for raw frame on stdin".to_string(),
+                source: err,
+            });
+        }
+        if result == 0 {
+            continue;
+        }
+        let revents = descriptor.revents;
+        if revents & libc::POLLNVAL != 0 {
+            return Err(CliError::Io {
+                context: "failed to wait for raw frame on stdin".to_string(),
+                source: io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "stdin is not an open file descriptor",
+                ),
+            });
+        }
+        if revents & (libc::POLLIN | libc::POLLHUP | libc::POLLERR) != 0 {
+            return Ok(());
+        }
+    }
+}
+
+/// Reads one raw frame directly from the stdin descriptor, polling in short
+/// slices so interrupts and `--timeout` work while stdin is idle.
+#[cfg(unix)]
+fn read_raw_frame(
+    fd: std::os::fd::RawFd,
+    buf: &mut [u8],
+    start: Instant,
+    timeout: Option<Duration>,
+) -> Result<FrameRead, CliError> {
+    let mut offset = 0usize;
+    while offset < buf.len() {
+        check_interrupted()?;
+        check_deadline(start, timeout)?;
+        wait_for_raw_frame(fd, start, timeout)?;
+        let remaining = &mut buf[offset..];
+        // SAFETY: `remaining` is writable for its length and `fd` is stdin.
+        let result = unsafe {
+            libc::read(
+                fd,
+                remaining.as_mut_ptr().cast::<libc::c_void>(),
+                remaining.len(),
+            )
+        };
+        if result < 0 {
+            let err = io::Error::last_os_error();
+            if matches!(
+                err.kind(),
+                io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+            ) {
+                continue;
+            }
+            return Err(CliError::Io {
+                context: "failed to read raw frame from stdin".to_string(),
+                source: err,
+            });
+        }
+        let read = result as usize;
+        if read == 0 {
+            if offset == 0 {
+                return Ok(FrameRead::Eof);
+            }
+            return Err(truncated_raw_frame(offset, buf.len()));
+        }
+        offset += read;
+    }
+    Ok(FrameRead::Frame)
+}
+
+#[cfg(not(unix))]
 fn read_frame<R: Read>(reader: &mut R, buf: &mut [u8]) -> Result<FrameRead, CliError> {
     let mut offset = 0usize;
     while offset < buf.len() {
@@ -775,10 +903,7 @@ fn read_frame<R: Read>(reader: &mut R, buf: &mut [u8]) -> Result<FrameRead, CliE
                 if offset == 0 {
                     return Ok(FrameRead::Eof);
                 }
-                return Err(CliError::Io {
-                    context: format!("truncated raw frame: got {offset} of {} bytes", buf.len()),
-                    source: io::Error::new(io::ErrorKind::UnexpectedEof, "truncated raw frame"),
-                });
+                return Err(truncated_raw_frame(offset, buf.len()));
             }
             Ok(read) => offset += read,
             Err(err) if err.kind() == io::ErrorKind::Interrupted => {
@@ -886,6 +1011,36 @@ fn write_file_atomic(path: &Path, data: &[u8]) -> Result<(), CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn raw_frame_read_times_out_on_idle_stdin() {
+        use std::os::fd::{AsRawFd, FromRawFd};
+
+        let mut fds = [0; 2];
+        // SAFETY: `fds` is a valid two-element array for pipe().
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        // SAFETY: both descriptors were just created by pipe() and are owned here.
+        let read_end = unsafe { File::from_raw_fd(fds[0]) };
+        // Keep the write end open so the read end never reaches EOF.
+        let _write_end = unsafe { File::from_raw_fd(fds[1]) };
+
+        let start = Instant::now();
+        let timeout = Duration::from_millis(60);
+        let mut buf = [0u8; 16];
+        let result = read_raw_frame(read_end.as_raw_fd(), &mut buf, start, Some(timeout));
+        let err = match result {
+            Err(err) => err,
+            Ok(frame) => panic!("idle stdin should time out, got {frame:?}"),
+        };
+        assert!(matches!(err, CliError::TimedOut { .. }));
+        let elapsed = start.elapsed();
+        assert!(elapsed >= timeout, "returned before deadline: {elapsed:?}");
+        assert!(
+            elapsed < Duration::from_secs(1),
+            "timed out too slowly: {elapsed:?}"
+        );
+    }
 
     #[test]
     fn sleep_interruptible_honors_interrupt_and_timeout() {

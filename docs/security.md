@@ -97,7 +97,9 @@ shared passphrase; add only administrators who should have it (for example
 The `termbeam` CLI checks `~/.config/termbeam/termbeam.conf` (or
 `$XDG_CONFIG_HOME/termbeam/termbeam.conf`) before the system config, which
 defaults to `/etc/termbeam/termbeam.conf` and can be overridden with
-`TERMBEAM_SYSTEM_CONFIG`; a user config overrides the system file. The config
+`TERMBEAM_SYSTEM_CONFIG`. A password in the user config takes precedence and
+the system config is not read; a user config without a password falls back to
+the system config. The config
 contains the passphrase in plain text, so protect it like a credential. Keep
 user config files mode `0600`; the packaged system config uses
 `root:termbeam` mode `0640`, allowing read access to group `termbeam`. Config
@@ -123,7 +125,10 @@ logs or world-readable files.
   `/etc/termbeam/termbeam.conf`; newline and carriage-return passphrases are
   rejected. `dpkg-reconfigure termbeam` updates the password line while
   preserving other config lines; an empty answer clears the stored passphrase
-  and removes the file when only comments or blank lines remain. Purge removes
+  and removes the file when only comments or blank lines remain. Normal and
+  direct `dpkg -i` upgrades preserve an existing stored password unless a new
+  one is configured; `dpkg-reconfigure termbeam` is needed to change or clear
+  it. Purge removes
   `/etc/termbeam/termbeam.conf`, purges debconf data and removes an empty
   `termbeam` group.
 - The CLI opens no network sockets, including when reading config files.
@@ -139,8 +144,12 @@ writes remove the temporary file and leave an existing target untouched.
 vendored barcode decoder (`zxing-wasm`) and zstd decoder (`fzstd`) are served
 from the same origin, not from a CDN.
 
-- Camera access uses `getUserMedia`, which browsers require over HTTPS (or
-  `localhost` for development). The video stream stays in the browser.
+- All browser decoding uses WebCrypto, which browsers expose only in secure
+  contexts, so camera scanning and **Use photo** — encrypted or unencrypted —
+  require HTTPS (or `localhost` for development). The page shows an
+  HTTPS-required error over plain HTTP on other hostnames. Camera access
+  additionally uses `getUserMedia` under the same secure-context requirement;
+  the video stream stays in the browser.
 - Scanning, fountain decoding, PBKDF2, AES-GCM decryption and zstd decompression
   all run locally in the page. Received bytes are held in memory until the user
   downloads or copies them; the page does not persist them.

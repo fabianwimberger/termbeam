@@ -3,10 +3,11 @@ mod common;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use common::{
     rgb24_frame, systematic_frames, systematic_pngs, text_plain, BORDER_MODULES, MODULE_SCALE,
@@ -81,6 +82,31 @@ fn write_images(dir: &TempDir, pngs: &[Vec<u8>]) -> Vec<PathBuf> {
 
 fn path_str(path: &Path) -> &str {
     path.to_str().expect("UTF-8 temp path")
+}
+
+#[cfg(unix)]
+fn wait_with_timeout(child: Child, timeout: Duration) -> Output {
+    let pid = child.id() as libc::pid_t;
+    let (sender, receiver) = mpsc::channel();
+    let waiter = thread::spawn(move || {
+        let output = child.wait_with_output().expect("wait for termbeam-decode");
+        let _ = sender.send(output);
+    });
+    match receiver.recv_timeout(timeout) {
+        Ok(output) => {
+            waiter.join().expect("wait thread panicked");
+            output
+        }
+        Err(_) => {
+            // SAFETY: the pid belongs to the child process spawned by this test.
+            unsafe {
+                libc::kill(pid, libc::SIGKILL);
+            }
+            let _ = receiver.recv_timeout(Duration::from_secs(5));
+            let _ = waiter.join();
+            panic!("termbeam-decode did not exit within {timeout:?}");
+        }
+    }
 }
 
 #[test]
@@ -257,6 +283,99 @@ fn raw_truncated_frame_fails_cleanly() {
     assert!(!output.status.success(), "stderr: {stderr}");
     assert!(stderr.contains("truncated"), "stderr: {stderr}");
     assert!(!output_path.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn raw_blocked_stdin_times_out_promptly() {
+    let dir = TempDir::new("raw-timeout");
+    let output_path = dir.join("timed-out.bin");
+    let mut child = bin()
+        .args([
+            "--raw",
+            "10x10",
+            "--timeout",
+            "0.3",
+            "-o",
+            path_str(&output_path),
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Keep the write end open with no data so stdin blocks without EOF.
+    let _stdin = child.stdin.take().expect("piped stdin");
+    let started = Instant::now();
+    let output = wait_with_timeout(child, Duration::from_secs(5));
+    let elapsed = started.elapsed();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "stderr: {stderr}");
+    assert!(stderr.contains("timed out"), "stderr: {stderr}");
+    assert!(!output_path.exists(), "output must not be created");
+    assert!(
+        elapsed >= Duration::from_millis(200),
+        "exited before timeout: {elapsed:?}"
+    );
+    assert!(
+        elapsed < Duration::from_secs(3),
+        "timed out too slowly: {elapsed:?}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn raw_blocked_stdin_interrupts_on_sigint() {
+    use std::io::{BufRead, BufReader, Read};
+
+    let dir = TempDir::new("raw-sigint");
+    let output_path = dir.join("interrupted.bin");
+    let mut child = bin()
+        .args([
+            "--raw",
+            "1x1",
+            "--timeout",
+            "30",
+            "-o",
+            path_str(&output_path),
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().expect("piped stdin");
+    let stderr = child.stderr.take().expect("piped stderr");
+    // Writing one tiny frame flushes a progress line, proving the handler is
+    // installed and the process is about to block on the next frame.
+    stdin.write_all(&[0u8; 3]).unwrap();
+    stdin.flush().unwrap();
+    let mut stderr = BufReader::new(stderr);
+    let mut progress = String::new();
+    stderr.read_line(&mut progress).expect("read progress line");
+    assert!(
+        progress.contains("progress"),
+        "unexpected output: {progress:?}"
+    );
+
+    let started = Instant::now();
+    // SAFETY: the pid belongs to the child process spawned by this test.
+    let sent = unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGINT) };
+    assert_eq!(sent, 0, "failed to send SIGINT");
+    let output = wait_with_timeout(child, Duration::from_secs(5));
+    let elapsed = started.elapsed();
+    let mut remaining = String::new();
+    stderr
+        .read_to_string(&mut remaining)
+        .expect("read remaining stderr");
+    assert_eq!(output.status.code(), Some(130), "stderr: {remaining}");
+    assert!(remaining.contains("interrupted"), "stderr: {remaining}");
+    assert!(
+        elapsed < Duration::from_secs(2),
+        "SIGINT handled too slowly: {elapsed:?}"
+    );
+    assert!(!output_path.exists(), "output must not be created");
+    drop(stdin);
 }
 
 #[test]

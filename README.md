@@ -76,7 +76,7 @@ the first frame.
 | `--fps` | `12` | Frames per second, range `1` to `30` |
 | `--symbol` | auto | Symbol size in modules; auto sizing caps at 45 modules |
 | `--module-scale` | `1` | Draw each module at 1x or 2x cell scale |
-| `--renderer` | `auto` | `auto` picks half-block on UTF-8 terminals, else `ascii`; values `auto`, `half-block` (`halfblock`), `ascii` |
+| `--renderer` | `auto` | `auto` picks half-block on UTF-8 terminals unless `TERM=dumb`, else `ascii`; values `auto`, `half-block` (`halfblock`), `ascii` |
 | `--symbology` | `aztec` | `aztec` or `qr` |
 | `--encrypt` | off | Encrypt frames; prompt for a passphrase if none is configured |
 | `--no-encrypt` | off | Ignore any configured passphrase and send unencrypted |
@@ -88,9 +88,11 @@ Default config paths checked automatically, user first:
 `~/.config/termbeam/termbeam.conf` (or
 `$XDG_CONFIG_HOME/termbeam/termbeam.conf`) then
 `/etc/termbeam/termbeam.conf` (override the system path with
-`TERMBEAM_SYSTEM_CONFIG`); a user config overrides the system config. A password
-line enables encryption by default. An unreadable config is an error rather than
-a silent plaintext downgrade; use `--no-encrypt` only for non-sensitive content.
+`TERMBEAM_SYSTEM_CONFIG`). A password in the user config takes precedence and
+the system config is not read; a user config without a password falls back to
+the system config. A password line enables encryption by default. An unreadable
+config is an error rather than a silent plaintext downgrade; use `--no-encrypt`
+only for non-sensitive content.
 
 Exact sizing rules and terminal notes are in [docs/terminal.md](docs/terminal.md).
 Encrypted headers are 69 bytes instead of 37, so the same symbol carries fewer
@@ -118,7 +120,9 @@ sudo usermod -aG termbeam alice
 ```
 
 Passphrases containing newlines or carriage returns are rejected by the
-installer. Use `dpkg-reconfigure termbeam` to change or clear the passphrase: it
+installer. Normal upgrades and direct `dpkg -i` upgrades preserve an existing
+stored password unless a new one is configured during the upgrade; use
+`dpkg-reconfigure termbeam` to change or clear the passphrase. Reconfigure
 updates the `password` line while preserving other lines in the config file,
 and an empty answer clears the stored passphrase, removing the file if only
 comments or blank lines remain. Purging the package removes
@@ -127,19 +131,22 @@ comments or blank lines remain. Purging the package removes
 
 Interactive installs are the default. For non-interactive installs, avoid
 putting the passphrase on a command line or in shell history. Prompt into a
-variable and pipe it to debconf, then unset it:
+variable and pipe it to debconf, then unset it. `debconf-set-selections` takes
+four fields: `owner question type value`, here owner `termbeam`, question
+`termbeam/password`, type `password`, and the passphrase value:
 
 ```bash
 IFS= read -rsp 'termbeam passphrase: ' pass
 printf '\n'
-printf 'termbeam termbeam/password %s\n' "$pass" | sudo debconf-set-selections
+printf 'termbeam termbeam/password password %s\n' "$pass" | sudo debconf-set-selections
 unset pass
 sudo apt install ./dist/termbeam_0.1.0_amd64.deb
 ```
 
-Alternatively, write the `termbeam termbeam/password` answer to a mode `0600`
-preseed file using an editor, pass that file to `sudo debconf-set-selections`
-and remove it afterwards. As a fallback, `TERMBEAM_PASSWORD` in the installer
+Alternatively, write that same four-field line
+(`termbeam termbeam/password password <value>`) to a mode `0600` preseed file
+using an editor, pass that file to `sudo debconf-set-selections` and remove it
+afterwards. As a fallback, `TERMBEAM_PASSWORD` in the installer
 environment sets the passphrase without placing it on the command line; load it
 from a protected secret source and unset it afterwards.
 
@@ -150,8 +157,10 @@ binaries.
 ### Website receiver
 
 The browser receiver is the static site in [`web/`](web/). Serve it over HTTPS
-(browsers require a secure context for camera access; `http://localhost` is
-allowed for local testing) with any static host or reverse proxy:
+(or `http://localhost` for local testing) with any static host or reverse
+proxy. Browsers expose WebCrypto and camera access only in secure contexts, so
+all browser decoding — camera, **Use photo**, encrypted or unencrypted —
+requires HTTPS or `http://localhost`:
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1   # open http://localhost:8080
@@ -161,8 +170,9 @@ No build step is needed; the barcode and zstd libraries are vendored locally.
 Open the page in a phone or desktop browser, tap **Start camera**, grant the
 camera permission and point it at the terminal. For encrypted transfers enter
 the passphrase; the result is shown in the page and can be downloaded or copied.
-For a photo instead of live camera, use **Use photo**. See
-[web/README.md](web/README.md) for details.
+For a photo instead of live camera, use **Use photo**, which still requires
+HTTPS or `http://localhost` for WebCrypto. See [web/README.md](web/README.md)
+for details.
 
 ### Decoder (PC, no phone)
 
@@ -179,7 +189,10 @@ ffmpeg -f x11grab -video_size 1920x1080 -i :0.0 -f rawvideo -pix_fmt rgb24 - \
 `--watch FILE` polls a screenshot file and decodes each new version; any tool
 that overwrites the file works (KDE Spectacle, Grim, `import`, a script).
 `--raw WxH` reads raw RGB24 frames from stdin. `--repeat` cycles over static
-images, `--timeout` bounds a run, and `--poll-ms` tunes watch polling. For
+images, and `--poll-ms` tunes watch polling. One-shot image mode processes the
+listed images once and does not use `--timeout`; `--timeout` applies to
+`--watch`, `--repeat` and `--raw` (blocked raw reads are interruptible and
+honor the timeout). For
 encrypted transfers pass `--password-file FILE` or `--config FILE`; otherwise an
 encrypted transfer fails with `PasswordRequired`. Progress and diagnostics go to
 stderr; the payload goes to `-o` or stdout and is written only after the transfer
@@ -194,7 +207,7 @@ file.
 | `--watch <FILE>` | Poll a screenshot file for new frames | off |
 | `--raw <WxH>` | Read raw RGB24 frames of WxH from stdin | off |
 | `--repeat` | Cycle through IMAGE inputs until complete | off |
-| `--timeout <SECONDS>` | Stop with an error if incomplete | none |
+| `--timeout <SECONDS>` | Stop with an error if incomplete (`--watch`, `--repeat`, `--raw`; not one-shot images) | none |
 | `--poll-ms <N>` | Watch poll interval in milliseconds | `50` |
 | `--password-file <FILE>` | Decrypt with the first line of `FILE` | none |
 | `--config <FILE>` | Decrypt using `password = ...` from `FILE` | none |
@@ -228,7 +241,9 @@ uses debconf. Unless `--config` or `--password-file` is given, the sender checks
 `~/.config/termbeam/termbeam.conf` (or
 `$XDG_CONFIG_HOME/termbeam/termbeam.conf`) first and then the system config,
 which defaults to `/etc/termbeam/termbeam.conf` and can be overridden with
-`TERMBEAM_SYSTEM_CONFIG`; a user config overrides the system config. Only the
+`TERMBEAM_SYSTEM_CONFIG`. A password in the user config takes precedence and
+the system config is not read; a user config without a password falls back to
+the system config. Only the
 `password` key is used; lines starting with `#` are ignored. Unquoted values
 trim leading and trailing whitespace, single-quoted values are literal, and
 double-quoted values decode `\\`, `\"`, `\n`, `\r` and `\t`. Malformed quotes or
@@ -240,7 +255,7 @@ config is an error instead of a silent plaintext downgrade; use `--no-encrypt`
 for a plaintext transfer. Do not pass passphrases on the command line.
 
 ```ini
-# ~/.config/termbeam/termbeam.conf (mode 0600; overrides the system file)
+# ~/.config/termbeam/termbeam.conf (mode 0600; takes precedence when it has a password)
 # /etc/termbeam/termbeam.conf (root:termbeam, mode 0640; only when set)
 password = "your passphrase"
 ```

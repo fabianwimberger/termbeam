@@ -43,27 +43,30 @@ with existing receivers.
 ## Debian package baseline
 
 - The package Maintainer is `Fabian Wimberger <fabian.wimberger@proton.me>`.
-  Verify the generated Debian `control` file contains the same maintainer.
+  Verify the generated Debian `control` file contains the same maintainer, a
+  public `Homepage`, and a `Depends` list that includes `passwd` alongside the
+  `libc6 (>= 2.35)` baseline.
 - Build release binaries against the glibc 2.35 baseline declared by the
-  package `Depends`. If the build host changes, inspect binary symbol versions
-  with `readelf --version-info` or `objdump -T` and confirm none require a newer
-  glibc before attaching the `.deb`.
+  package `Depends`. `scripts/build-deb.sh` verifies required GLIBC symbol
+  versions against the 2.35 baseline and fails if a binary needs a newer one.
+  If the build host changes, also inspect binary symbol versions with
+  `readelf --version-info` or `objdump -T` before attaching the `.deb`.
 - Verify the package permissions and lifecycle: a default install with an empty
   passphrase creates no `/etc/termbeam/termbeam.conf`; a non-empty passphrase
   creates it as `root:termbeam` mode `0640`; reconfigure preserves other lines
-  and clears the password on an empty answer; purge removes config and debconf
-  data.
+  and clears the password on an empty answer; normal and direct `dpkg -i`
+  upgrades preserve an existing stored password unless a new one is
+  configured; purge removes config and debconf data.
 
 ## Public repository checks
 
 Before a repository becomes public:
 
-- The current repository and its current history are free of
-  `.gitea/workflows/ci.yml` and the private hostname from the former private
-  Gitea runner; `.github/workflows/ci.yml` is the CI definition.
-- Confirm git history contains no removed private code, private hostnames or
+- Confirm the current repository and its current history contain no removed
+  private code, private hostnames, internal-only workflow files or
   credentials. Starting from a fresh initial commit is the simplest option if
   history is not needed.
+- `.github/workflows/ci.yml` is the CI definition.
 - Confirm `SECURITY.md`, `CODE_OF_CONDUCT.md`, `Cargo.toml`,
   `packaging/deb/copyright` and the Debian `Maintainer` field use the public
   contact address `fabian.wimberger@proton.me`.

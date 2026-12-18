@@ -34,7 +34,8 @@ parser, fountain decoder, PBKDF2/AES-GCM decryption and zstd checks in
 - A C compiler and build tools for the `zstd` and `rxing` crates.
 - For the browser receiver: any static HTTPS host; Node.js only for the
   JavaScript protocol tests.
-- For the `.deb` package: `ar`, `tar`, `gzip` and `md5sum` (standard on Linux).
+- For the `.deb` package: `ar`, `tar`, `gzip`, `md5sum` and `readelf` or
+  `objdump` (standard with `binutils`).
 
 Build the CLI and PC decoder:
 
@@ -139,7 +140,8 @@ Three input modes, at most one per run:
 
 - `termbeam-decode [OPTIONS] IMAGE...` decodes PNG and JPEG image files in one
   pass. Add `--repeat` to cycle through the images until complete (use with
-  `--timeout` when repeating static images).
+  `--timeout` when repeating static images; `--timeout` applies to `--watch`,
+  `--repeat` and `--raw`, not to one-shot image runs).
 - `termbeam-decode --watch FILE` polls a screenshot file and decodes each new
   version. Capture it with any tool that overwrites the file, for example a
   loop around KDE Spectacle, Grim, ImageMagick `import` or a small shell
@@ -204,11 +206,13 @@ is needed.
   `~/.config/termbeam/termbeam.conf` (or
   `$XDG_CONFIG_HOME/termbeam/termbeam.conf`) first, then the system config:
   `/etc/termbeam/termbeam.conf` by default, or the path in
-  `TERMBEAM_SYSTEM_CONFIG` when set. A user config overrides the system config.
-  Config lines are `key = value`; only `password` is used and `#` comments are
-  ignored. Unquoted values trim leading and trailing whitespace,
-  single-quoted values are literal, and double-quoted values decode `\\`, `\"`,
-  `\n`, `\r` and `\t`; malformed quotes or escapes are errors.
+  `TERMBEAM_SYSTEM_CONFIG` when set. A password in the user config takes
+  precedence and the system config is not read; a user config without a
+  password falls back to the system config. Config lines are `key = value`; only
+  `password` is used and `#` comments are ignored. Unquoted values trim leading
+  and trailing whitespace, single-quoted values are literal, and double-quoted
+  values decode `\\`, `\"`, `\n`, `\r` and `\t`; malformed quotes or escapes are
+  errors.
 - A configured password enables encryption; `--no-encrypt` forces plaintext.
   An unreadable default config is an error instead of silently downgrading, and
   the error points to `--no-encrypt` for an intentional plaintext transfer.
@@ -225,11 +229,16 @@ is needed.
   newlines or carriage returns are rejected. `dpkg-reconfigure termbeam` updates
   the password line while preserving other config lines; an empty answer clears
   the stored passphrase and removes the file if only comments or blank lines
-  remain. Purge removes the config file, purges debconf template data and
-  removes an empty `termbeam` group. For non-interactive installs, prompt into a
-  variable and pipe the answer to `debconf-set-selections` or use a mode `0600`
-  preseed file, then unset temporary variables; `TERMBEAM_PASSWORD` in the
-  installer environment is a fallback loaded from a protected source.
+  remain. Normal upgrades and direct `dpkg -i` upgrades preserve an existing
+  stored password unless a new one is configured; use
+  `dpkg-reconfigure termbeam` to change or clear it. Purge removes the config
+  file, purges debconf template data and removes an empty `termbeam` group. For
+  non-interactive installs, prompt into a variable and pipe a four-field
+  debconf line (`owner question type value`:
+  `termbeam termbeam/password password <value>`) to `debconf-set-selections`,
+  or write the same line to a mode `0600` preseed file; unset temporary
+  variables afterwards. `TERMBEAM_PASSWORD` in the installer environment is a
+  fallback loaded from a protected source.
 
 ## Limitations
 
@@ -262,9 +271,11 @@ encoding/decoding and verification. Integration tests round-trip frames through
 symbol encoding and a barcode decoder and cover auto-sizing. Decoder tests
 cover PNG/JPEG/RGB24 decoding, binary payloads, encrypted images, one-shot,
 `--repeat`, `--raw`, `--watch`, terminal-rendered screen frames, atomic output
-writes and interruptible sleep on Ctrl-C or timeout. Browser tests
-(`cd web && npm test`) decode the committed v1 and v2 vectors, verify encrypted
-vectors, test multi-block encrypted fountain recovery and cover zstd edge cases.
+writes and interruptible sleeps and blocked raw stdin reads on Ctrl-C or
+timeout. Config tests in `crates/cli/src/config.rs` cover precedence, quoting
+and fail-closed config errors. Browser tests (`cd web && npm test`) decode the
+committed v1 and v2 vectors, verify encrypted vectors, test multi-block
+encrypted fountain recovery and cover zstd edge cases.
 Deterministic vectors live in `vectors/`; `scripts/build-deb.sh` builds the
 package and `scripts/test-deb-packaging.sh` checks postinst/config/postrm
-behavior.
+behavior, including direct upgrades preserving an existing password.

@@ -59,7 +59,7 @@ clear_password() {
 case "$1" in
     configure|reconfigure)
         password=""
-        apply_clear=1
+        apply_clear=0
         if [ -e "$CONFMODULE" ]; then
             . "$CONFMODULE"
             db_version 2.0 || true
@@ -67,6 +67,9 @@ case "$1" in
             password="${RET:-}"
             db_get termbeam/password_apply || true
             case "${RET:-}" in
+                true|1)
+                    apply_clear=1
+                    ;;
                 false|0)
                     apply_clear=0
                     ;;
@@ -82,6 +85,7 @@ case "$1" in
                     printf 'termbeam: passphrase must not contain newline characters\n' >&2
                     if command -v db_reset >/dev/null 2>&1; then
                         db_reset termbeam/password || true
+                        db_reset termbeam/password_apply || true
                     fi
                     exit 1
                     ;;
@@ -92,6 +96,7 @@ case "$1" in
         fi
         if command -v db_reset >/dev/null 2>&1; then
             db_reset termbeam/password || true
+            db_reset termbeam/password_apply || true
         fi
         ;;
 esac

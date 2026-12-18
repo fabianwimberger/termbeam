@@ -16,7 +16,8 @@ Requirements:
 
 - Rust 1.88 or newer
 - Node.js 20 or newer for the browser receiver tests
-- `ar`, `tar`, `gzip` and `md5sum` for building the Debian package
+- `ar`, `tar`, `gzip`, `md5sum` and `readelf` or `objdump` for building the
+  Debian package
 
 Build and test from the repository root:
 
