@@ -1,16 +1,39 @@
 version: 2
 updates:
-  - package-ecosystem: cargo
+  # Cargo dependencies
+  - package-ecosystem: "cargo"
     directory: "/"
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: "weekly"
+      day: "monday"
+      time: "19:00"
+      timezone: "Europe/Vienna"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
-      prefix: deps
-  - package-ecosystem: github-actions
+      prefix: "deps"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: "weekly"
+      day: "monday"
+      time: "19:00"
+      timezone: "Europe/Vienna"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
-      prefix: deps
+      prefix: "ci"
+    labels:
+      - "dependencies"
+      - "github-actions"
