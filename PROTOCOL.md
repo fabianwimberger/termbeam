@@ -222,7 +222,8 @@ Only then is the transfer complete.
   `stored_len + block_size`.
 - Receivers ignore frames that arrive after completion (returning `Duplicate`)
   and cap pending unsolved equations at `max(2 * k, 1024)`, dropping new
-  equations past the cap instead of growing memory.
+  equations with more than one unknown past the cap instead of growing memory.
+  An equation with one unknown is always accepted, so a full queue can drain.
 - Senders cap input at 16 MiB. For typical text logs use far less.
 - KDF iterations are bounded to `100000..=2000000`; the sender default is
   `600000`.

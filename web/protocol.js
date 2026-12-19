@@ -475,7 +475,6 @@ export class Receiver {
   }
 
   addFrameEquation(frame) {
-    if (this.pending.length >= Math.max(2 * this.k, 1024)) return;
     let unknowns;
     if ((frame.seq & 1) === 0) {
       unknowns = [Number(BigInt(frame.seq >>> 1) % BigInt(this.k))];
@@ -495,6 +494,9 @@ export class Receiver {
       }
     }
     if (unknowns.length === 0) return;
+    // A solvable equation is never dropped: at the cap it is the only way to
+    // shrink the pending set again.
+    if (unknowns.length > 1 && this.pending.length >= Math.max(2 * this.k, 1024)) return;
     this.pending.push({ unknowns, body });
     this.peel();
   }

@@ -163,7 +163,7 @@ all browser decoding — camera, **Use photo**, encrypted or unencrypted —
 requires HTTPS or `http://localhost`:
 
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1   # open http://localhost:8080
+python3 -m http.server 8080 --bind 127.0.0.1 -d web   # open http://localhost:8080
 ```
 
 No build step is needed; the barcode and zstd libraries are vendored locally.
@@ -310,4 +310,10 @@ MIT. See [LICENSE](LICENSE).
 | Component | License | Source |
 |---|---|---|
 | zxing-wasm | MIT | https://github.com/Sec-ant/zxing-wasm |
+| zxing-cpp (compiled into `zxing_reader.wasm`) | Apache-2.0 | https://github.com/zxing-cpp/zxing-cpp |
 | fzstd | MIT | https://github.com/101arrowz/fzstd |
+| rxing | Apache-2.0 | https://github.com/rxing-core/rxing |
+| zstd | BSD-3-Clause | https://github.com/facebook/zstd |
+
+Licenses of everything linked into the packaged binaries are listed in
+[packaging/deb/copyright](packaging/deb/copyright).

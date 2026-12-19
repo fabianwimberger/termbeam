@@ -80,7 +80,7 @@ encrypted frames.
 
 Any static HTTPS host or reverse proxy that serves the `web/` directory as-is.
 There is no build step, backend or runtime dependency in the page. Local
-testing can use `python3 -m http.server` and `http://localhost`; plain HTTP on
+testing can use `python3 -m http.server -d web` and `http://localhost`; plain HTTP on
 another hostname is rejected because WebCrypto and camera access require a
 secure context. See [../web/README.md](../web/README.md).
 
