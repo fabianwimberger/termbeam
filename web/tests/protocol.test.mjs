@@ -426,6 +426,12 @@ test('pending equations are capped and completed receivers ignore new frames', (
   assert.ok(accepted > cap, 'not enough unsolvable equations to hit the cap');
   assert.equal(receiver.pending.length, cap);
   assert.equal(receiver.isComplete(), false);
+  // A solvable equation still gets through a full queue.
+  assert.equal(
+    receiver.push(buildFrame({ ...base, seq: 0, body: new Uint8Array(1) })),
+    PUSH_ACCEPTED,
+  );
+  assert.equal(receiver.isComplete(), true);
 
   const doneBase = {
     version: 2,
