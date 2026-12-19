@@ -55,7 +55,7 @@ sudo apt install ./dist/termbeam_0.1.0_amd64.deb
 Serve the website receiver:
 
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1   # local testing; use HTTPS for phones
+python3 -m http.server 8080 --bind 127.0.0.1 -d web   # local testing; use HTTPS for phones
 ```
 
 ## Protocol summary

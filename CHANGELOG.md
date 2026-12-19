@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A receiver whose queue of unsolved equations was full no longer drops
+  solvable frames, which could keep a large transfer from ever completing.
+- Added the Apache-2.0 notice for zxing-cpp and the licenses of the crates
+  linked into the packaged binaries.
 - `dpkg-reconfigure termbeam` now updates the password line while preserving
   other config lines, and an empty answer clears the stored password and
   removes the file when only comments or blank lines remain; normal and direct

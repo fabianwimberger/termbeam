@@ -1,8 +1,7 @@
 # termbeam web receiver
 
-Static browser receiver for termbeam transfers. It replaces the old Android app:
-users open the page in a phone or desktop browser and grant camera access, with
-no app download and no backend.
+Static browser receiver for termbeam transfers. Users open the page in a phone
+or desktop browser and grant camera access, with no app download and no backend.
 
 ## Files
 
@@ -22,7 +21,7 @@ access only in secure contexts, so all decoding — camera, photo, encrypted or
 unencrypted — requires HTTPS (or `http://localhost` for local testing):
 
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1   # http://localhost:8080
+python3 -m http.server 8080 --bind 127.0.0.1 -d web   # http://localhost:8080
 ```
 
 For a phone on the LAN, put the files behind an HTTPS reverse proxy or static
