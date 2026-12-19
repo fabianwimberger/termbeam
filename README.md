@@ -42,7 +42,7 @@ cat log.txt | ./target/release/termbeam -     # or read from stdin
 ./target/release/termbeam --encrypt log.txt   # ask for a passphrase first
 ```
 
-Serve the receiver, open it and tap **Start camera**:
+Open the hosted receiver at <https://fabianwimberger.github.io/termbeam/> and tap **Start camera**. To run it locally instead:
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1 -d web   # open http://localhost:8080

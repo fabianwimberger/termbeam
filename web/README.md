@@ -15,10 +15,12 @@ or desktop browser and grant camera access, with no app download and no backend.
 
 ## Hosting
 
-Serve this directory with any static HTTPS web server. No build step or server
-runtime is needed. Browsers expose WebCrypto (`crypto.subtle`) and camera
-access only in secure contexts, so all decoding — camera, photo, encrypted or
-unencrypted — requires HTTPS (or `http://localhost` for local testing):
+The public receiver is served at <https://fabianwimberger.github.io/termbeam/>
+via `.github/workflows/pages.yml`. This directory can also be served with any
+static HTTPS web server. No build step or server runtime is needed. Browsers
+expose WebCrypto (`crypto.subtle`) and camera access only in secure contexts,
+so all decoding — camera, photo, encrypted or unencrypted — requires HTTPS
+(or `http://localhost` for local testing):
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1 -d web   # http://localhost:8080
