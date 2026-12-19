@@ -1012,10 +1012,15 @@ fn write_file_atomic(path: &Path, data: &[u8]) -> Result<(), CliError> {
 mod tests {
     use super::*;
 
+    // Tests run in parallel and INTERRUPTED is process-wide.
+    static INTERRUPT_FLAG: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[cfg(unix)]
     #[test]
     fn raw_frame_read_times_out_on_idle_stdin() {
         use std::os::fd::{AsRawFd, FromRawFd};
+
+        let _interrupt_flag = INTERRUPT_FLAG.lock().unwrap_or_else(|e| e.into_inner());
 
         let mut fds = [0; 2];
         // SAFETY: `fds` is a valid two-element array for pipe().
@@ -1044,6 +1049,7 @@ mod tests {
 
     #[test]
     fn sleep_interruptible_honors_interrupt_and_timeout() {
+        let _interrupt_flag = INTERRUPT_FLAG.lock().unwrap_or_else(|e| e.into_inner());
         INTERRUPTED.store(true, Ordering::SeqCst);
         let start = Instant::now();
         let err =
