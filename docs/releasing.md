@@ -36,8 +36,10 @@ with existing receivers.
    attach `dist/termbeam_X.Y.Z_amd64.deb` to the GitHub release. Build the
    package against the declared glibc 2.35 baseline (see below). Release
    packaging is manual; there is no release workflow yet.
-7. Deploy `web/` to the HTTPS static host if the browser receiver changed. The
-   directory is served as-is, with vendored libraries under `web/vendor/`.
+7. `web/` is served on GitHub Pages by `.github/workflows/pages.yml`; a `web/`
+   change on `main` deploys it automatically. Verify the hosted receiver after
+   a receiver change. The directory is served as-is, with vendored libraries
+   under `web/vendor/`.
 8. Verify the release notes and changelog match the tagged commit.
 
 ## Debian package baseline
