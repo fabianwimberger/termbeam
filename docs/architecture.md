@@ -76,7 +76,8 @@ byte capacity exactly.
    bounded by 16 MiB plus 64 KiB framing headroom, and exact
    `k = ceil(stored_len / block_size)`.
 3. The receiver keeps one equation per unique sequence number for the active
-   session and caps pending equations at `max(2 * k, 1024)`. Frames from another
+   session and caps pending equations at `max(2 * k, 1024)`; equations with one
+   unknown are accepted even when the queue is full. Frames from another
    session, duplicate sequence numbers and inconsistent parameters are handled
    separately; the receiver can join at any frame because the sender loops
    frames.

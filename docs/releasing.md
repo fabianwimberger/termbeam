@@ -58,21 +58,6 @@ with existing receivers.
   upgrades preserve an existing stored password unless a new one is
   configured; purge removes config and debconf data.
 
-## Public repository checks
-
-Before a repository becomes public:
-
-- Confirm the current repository and its current history contain no removed
-  private code, private hostnames, internal-only workflow files or
-  credentials. Starting from a fresh initial commit is the simplest option if
-  history is not needed.
-- `.github/workflows/ci.yml` is the CI definition.
-- Confirm `SECURITY.md`, `CODE_OF_CONDUCT.md`, `Cargo.toml`,
-  `packaging/deb/copyright` and the Debian `Maintainer` field use the public
-  contact address `fabian.wimberger@proton.me`.
-- Check that `README.md` links, badges and the repository URL match the public
-  repository.
-
 ## Protocol compatibility
 
 Do not change existing frame layouts in place. Add a version or documented

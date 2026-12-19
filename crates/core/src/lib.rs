@@ -692,8 +692,10 @@ impl Receiver {
         if unknowns.is_empty() {
             return;
         }
+        // A solvable equation is never dropped: at the cap it is the only way to
+        // shrink the pending set again.
         let pending_cap = (usize::from(self.k) * 2).max(1024);
-        if self.pending.len() >= pending_cap {
+        if unknowns.len() > 1 && self.pending.len() >= pending_cap {
             return;
         }
 

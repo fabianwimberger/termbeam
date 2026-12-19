@@ -618,18 +618,18 @@ fn receiver_caps_pending_equations() {
     assert_eq!(receiver.push(&systematic).unwrap(), PushOutcome::Accepted);
     assert!(receiver.is_complete());
 
-    // At the floor cap, a new unsolved equation is ignored rather than grown.
+    // Past the floor cap, a solvable equation still gets through and peeling
+    // solves the transfer.
     let mut receiver = Receiver::new();
-    push_degree_two_frames(&mut receiver, session_id, 2, 1024);
-    let before = receiver.progress();
-    assert_eq!(receiver.push(&systematic).unwrap(), PushOutcome::Accepted);
-    assert!(!receiver.is_complete());
+    push_degree_two_frames(&mut receiver, session_id, 2, 1100);
     assert_eq!(receiver.progress().solved, 0);
-    assert_eq!(receiver.progress().frames_seen, before.frames_seen + 1);
+    assert_eq!(receiver.push(&systematic).unwrap(), PushOutcome::Accepted);
+    assert!(receiver.is_complete());
 
-    // For larger k the cap is 2 * k.
+    // For larger k the cap is 2 * k, and a full queue still accepts solvable
+    // equations.
     let mut receiver = Receiver::new();
-    push_degree_two_frames(&mut receiver, session_id, 600, 1200);
+    push_degree_two_frames(&mut receiver, session_id, 600, 1300);
     let compressed_len = (600u32 - 1) * 8 + 1;
     let systematic = raw_frame(
         session_id,
@@ -642,8 +642,7 @@ fn receiver_caps_pending_equations() {
         &body8,
     );
     assert_eq!(receiver.push(&systematic).unwrap(), PushOutcome::Accepted);
-    assert!(!receiver.is_complete());
-    assert_eq!(receiver.progress().solved, 0);
+    assert!(receiver.progress().solved >= 1);
 }
 
 #[test]

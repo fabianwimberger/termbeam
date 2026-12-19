@@ -45,7 +45,8 @@ cargo build --release
 
 This builds `target/release/termbeam` and `target/release/termbeam-decode`.
 
-Build and install the Debian/Ubuntu package (details in the README):
+Build and install the Debian/Ubuntu package (details in
+[Debian/Ubuntu package](#debianubuntu-package)):
 
 ```bash
 scripts/build-deb.sh
@@ -55,7 +56,7 @@ sudo apt install ./dist/termbeam_0.1.0_amd64.deb
 Serve the website receiver:
 
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1   # local testing; use HTTPS for phones
+python3 -m http.server 8080 --bind 127.0.0.1 -d web   # local testing; use HTTPS for phones
 ```
 
 ## Protocol summary
@@ -159,6 +160,17 @@ transfer is complete and hash-verified. It is created in the same directory as a
 synced, and renamed into place; a failed write removes the temporary file and
 leaves an existing target untouched.
 
+| Decoder flag | Meaning | Default |
+|---|---|---|
+| `-o, --output <FILE>` | Output file (`-` = stdout) | stdout |
+| `--watch <FILE>` | Poll a screenshot file for new frames | off |
+| `--raw <WxH>` | Read raw RGB24 frames of WxH from stdin | off |
+| `--repeat` | Cycle through IMAGE inputs until complete | off |
+| `--timeout <SECONDS>` | Stop with an error if incomplete (`--watch`, `--repeat`, `--raw`; not one-shot images) | none |
+| `--poll-ms <N>` | Watch poll interval in milliseconds | `50` |
+| `--password-file <FILE>` | Decrypt with the first line of `FILE` | none |
+| `--config <FILE>` | Decrypt using `password = ...` from `FILE` | none |
+
 Example for a live screenshot file:
 
 ```bash
@@ -221,24 +233,55 @@ is needed.
   compressing, or deriving an encryption key; `--info` may still be redirected.
 - The codec and wire format are documented in [../PROTOCOL.md](../PROTOCOL.md);
   security notes are in [security.md](security.md).
-- The `.deb` package prompts via debconf. An empty answer disables encryption
-  and creates no config file. A non-empty passphrase is stored as
-  `password = "<escaped>"` in `/etc/termbeam/termbeam.conf`, owned by
-  `root:termbeam` mode `0640`, and the package creates system group `termbeam`
-  (`sudo usermod -aG termbeam alice` shares access). Passphrases containing
-  newlines or carriage returns are rejected. `dpkg-reconfigure termbeam` updates
-  the password line while preserving other config lines; an empty answer clears
-  the stored passphrase and removes the file if only comments or blank lines
-  remain. Normal upgrades and direct `dpkg -i` upgrades preserve an existing
-  stored password unless a new one is configured; use
-  `dpkg-reconfigure termbeam` to change or clear it. Purge removes the config
-  file, purges debconf template data and removes an empty `termbeam` group. For
-  non-interactive installs, prompt into a variable and pipe a four-field
-  debconf line (`owner question type value`:
-  `termbeam termbeam/password password <value>`) to `debconf-set-selections`,
-  or write the same line to a mode `0600` preseed file; unset temporary
-  variables afterwards. `TERMBEAM_PASSWORD` in the installer environment is a
-  fallback loaded from a protected source.
+
+## Debian/Ubuntu package
+
+The package installs `/usr/bin/termbeam` and `/usr/bin/termbeam-decode`. On
+install, debconf asks for a transfer passphrase. Leave it empty to disable
+encryption by default; a fresh install with an empty answer creates no
+`/etc/termbeam/termbeam.conf`. A non-empty passphrase is stored as
+`password = "<escaped>"` in `/etc/termbeam/termbeam.conf`, owned by
+`root:termbeam` with mode `0640`. The package creates the system group
+`termbeam`; add administrators who should share the passphrase, for example:
+
+```bash
+sudo usermod -aG termbeam alice
+```
+
+Passphrases containing newlines or carriage returns are rejected by the
+installer. Normal upgrades and direct `dpkg -i` upgrades preserve an existing
+stored password unless a new one is configured during the upgrade; use
+`dpkg-reconfigure termbeam` to change or clear the passphrase. Reconfigure
+updates the `password` line while preserving other lines in the config file,
+and an empty answer clears the stored passphrase, removing the file if only
+comments or blank lines remain. Purging the package removes
+`/etc/termbeam/termbeam.conf`, purges debconf template data and removes the
+`termbeam` group if it is empty.
+
+Interactive installs are the default. For non-interactive installs, avoid
+putting the passphrase on a command line or in shell history. Prompt into a
+variable and pipe it to debconf, then unset it. `debconf-set-selections` takes
+four fields: `owner question type value`, here owner `termbeam`, question
+`termbeam/password`, type `password`, and the passphrase value:
+
+```bash
+IFS= read -rsp 'termbeam passphrase: ' pass
+printf '\n'
+printf 'termbeam termbeam/password password %s\n' "$pass" | sudo debconf-set-selections
+unset pass
+sudo apt install ./dist/termbeam_0.1.0_amd64.deb
+```
+
+Alternatively, write that same four-field line
+(`termbeam termbeam/password password <value>`) to a mode `0600` preseed file
+using an editor, pass that file to `sudo debconf-set-selections` and remove it
+afterwards. As a fallback, `TERMBEAM_PASSWORD` in the installer
+environment sets the passphrase without placing it on the command line; load it
+from a protected secret source and unset it afterwards.
+
+Set `TERMBEAM_TARGET_TRIPLE` for a cross-built binary or `DEB_ARCH` to override
+the package architecture; pass `SKIP_BUILD=1` to package existing release
+binaries.
 
 ## Limitations
 
