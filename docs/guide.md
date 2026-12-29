@@ -1,3 +1,7 @@
+---
+icon: lucide/book-open
+---
+
 # Guide
 
 How termbeam is put together, how to build it, how to run a transfer and what it
@@ -23,7 +27,7 @@ packaging/deb/       Debian/Ubuntu package control scripts and debconf template
 ```
 
 The sender and receivers share only the wire format in
-[../PROTOCOL.md](../PROTOCOL.md). The browser receiver implements the same frame
+[PROTOCOL.md](https://github.com/fabianwimberger/termbeam/blob/main/PROTOCOL.md). The browser receiver implements the same frame
 parser, fountain decoder, PBKDF2/AES-GCM decryption and zstd checks in
 `web/protocol.js`; its barcode and zstd libraries are vendored under
 `web/vendor/`.
@@ -61,7 +65,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 -d web   # local testing; use HTTPS
 
 ## Protocol summary
 
-The full specification is in [../PROTOCOL.md](../PROTOCOL.md). In short:
+The full specification is in [PROTOCOL.md](https://github.com/fabianwimberger/termbeam/blob/main/PROTOCOL.md). In short:
 
 1. Plain bytes are compressed as one zstd frame (content size present).
 2. If a passphrase is configured, the compressed bytes are encrypted once with
@@ -231,7 +235,7 @@ is needed.
 - Streaming requires a terminal on stdout. Without one, the sender exits with a
   not-a-terminal error before prompting for a passphrase, reading input,
   compressing, or deriving an encryption key; `--info` may still be redirected.
-- The codec and wire format are documented in [../PROTOCOL.md](../PROTOCOL.md);
+- The codec and wire format are documented in [PROTOCOL.md](https://github.com/fabianwimberger/termbeam/blob/main/PROTOCOL.md);
   security notes are in [security.md](security.md).
 
 ## Debian/Ubuntu package

@@ -1,3 +1,7 @@
+---
+icon: lucide/tag
+---
+
 # Releasing
 
 This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -36,10 +40,11 @@ with existing receivers.
    attach `dist/termbeam_X.Y.Z_amd64.deb` to the GitHub release. Build the
    package against the declared glibc 2.35 baseline (see below). Release
    packaging is manual; there is no release workflow yet.
-7. `web/` is served on GitHub Pages by `.github/workflows/pages.yml`; a `web/`
-   change on `main` deploys it automatically. Verify the hosted receiver after
-   a receiver change. The directory is served as-is, with vendored libraries
-   under `web/vendor/`.
+7. `web/` is served at the GitHub Pages root and `docs/` under `/docs/` by
+   `.github/workflows/pages.yml`; a `web/` or `docs/` change on `main` deploys
+   it automatically. Verify the hosted receiver after a receiver change. The
+   receiver directory is served as-is, with vendored libraries under
+   `web/vendor/`.
 8. Verify the release notes and changelog match the tagged commit.
 
 ## Debian package baseline
@@ -63,6 +68,6 @@ with existing receivers.
 ## Protocol compatibility
 
 Do not change existing frame layouts in place. Add a version or documented
-extension, update [../PROTOCOL.md](../PROTOCOL.md), update both
+extension, update [PROTOCOL.md](https://github.com/fabianwimberger/termbeam/blob/main/PROTOCOL.md), update both
 `crates/core` and `web/protocol.js`, regenerate vectors, and note the change in
 the changelog.

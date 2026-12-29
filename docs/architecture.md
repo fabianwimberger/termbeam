@@ -1,8 +1,12 @@
+---
+icon: lucide/network
+---
+
 # Architecture
 
 termbeam is split into a shared Rust protocol library, a terminal sender, a PC
 decoder and a static browser receiver. The sender and receivers share only the
-wire format in [../PROTOCOL.md](../PROTOCOL.md).
+wire format in [PROTOCOL.md](https://github.com/fabianwimberger/termbeam/blob/main/PROTOCOL.md).
 
 ## Components
 
@@ -111,7 +115,7 @@ byte capacity exactly.
 ## Changing the protocol or behavior
 
 - Wire format changes require a new protocol version or an explicitly documented
-  compatible extension, updates to [../PROTOCOL.md](../PROTOCOL.md), matching
+  compatible extension, updates to [PROTOCOL.md](https://github.com/fabianwimberger/termbeam/blob/main/PROTOCOL.md), matching
   changes in `crates/core` and `web/protocol.js`, and test vectors.
 - Symbol or rendering changes belong in `crates/cli/src/symbol.rs` and
   `render.rs`; keep capacity checks exact and cover both Aztec and QR.
