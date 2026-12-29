@@ -1,3 +1,7 @@
+---
+icon: lucide/terminal
+---
+
 # Terminal compatibility
 
 The sender uses Unicode block glyphs and ANSI cursor control. It needs a

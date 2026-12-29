@@ -74,10 +74,28 @@ jobs:
       - name: Audit
         run: cargo audit
 
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install Zensical
+        run: pip install zensical==0.1.8
+
+      - name: Build documentation
+        run: zensical build --clean --strict
+
   ci:
     name: ci
     if: always()
-    needs: [test, audit]
+    needs: [test, audit, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

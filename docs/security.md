@@ -1,3 +1,7 @@
+---
+icon: lucide/shield
+---
+
 # Security and threat model
 
 termbeam is a local, one-way optical transfer helper. Encrypted transfers

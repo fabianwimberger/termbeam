@@ -1,3 +1,7 @@
+---
+icon: lucide/flask-conical
+---
+
 # Testing
 
 All tests run headless; no phone, camera or GUI window is needed.
