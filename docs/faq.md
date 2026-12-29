@@ -1,3 +1,7 @@
+---
+icon: lucide/circle-help
+---
+
 # FAQ
 
 ## Does termbeam send my data over the network?
@@ -82,7 +86,7 @@ Any static HTTPS host or reverse proxy that serves the `web/` directory as-is.
 There is no build step, backend or runtime dependency in the page. Local
 testing can use `python3 -m http.server -d web` and `http://localhost`; plain HTTP on
 another hostname is rejected because WebCrypto and camera access require a
-secure context. See [../web/README.md](../web/README.md).
+secure context. See [web/README.md](https://github.com/fabianwimberger/termbeam/blob/main/web/README.md).
 
 ## Has the security code been audited?
 
@@ -91,4 +95,4 @@ No independent audit has been done. The implementation uses standard primitives
 and `fzstd` for browser decoding), but the framing, fountain code and
 integration are project code. Review [security.md](security.md) before using it
 for sensitive data, and report problems privately as described in
-[../SECURITY.md](../SECURITY.md).
+[SECURITY.md](https://github.com/fabianwimberger/termbeam/blob/main/SECURITY.md).
