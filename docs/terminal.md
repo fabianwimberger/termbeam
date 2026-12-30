@@ -77,14 +77,4 @@ density manually:
   an odd `seq` is always a fountain frame and the receiver only needs unique
   frames.
 
-## Troubleshooting
-
-| Symptom | Things to try |
-|---|---|
-| Phone cannot scan the code | Smaller `--symbol`, larger `--module-scale 2`, lower `--fps`, more screen contrast, less glare, clean the camera lens, fill more of the preview |
-| Slow or laggy updates | Lower `--fps` (for example `6`), smaller `--symbol`, or both |
-| Colors or blocks render wrong | Try `--renderer ascii`; check the terminal is UTF-8 and supports block glyphs |
-| Error that the symbol does not fit | Enlarge the terminal window, lower `--symbol`, use a lower module scale, or pick a smaller symbology size |
-| Error that the symbol is too small for a frame | Enlarge the window (scale 2 needs more rows), use `--module-scale 1`, use `--renderer half-block` on a UTF-8 terminal, or send unencrypted if encryption metadata does not fit |
-| QR code not detected | Ensure the full quiet zone is visible and the terminal background is plain; QR requires a 4-module quiet zone |
-| Transfer stalls near the end | Keep scanning; fountain frames cover missing blocks. Lower fps if frames change faster than the camera can resolve |
+If something does not work, see [Troubleshooting](troubleshooting.md).
