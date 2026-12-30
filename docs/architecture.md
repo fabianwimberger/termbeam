@@ -46,53 +46,7 @@ binaries.
 | `web/app.js` | Camera/photo input, scanning loop, UI state, progress, preview and download/copy |
 | `web/vendor/` | Vendored `zxing-wasm` and `fzstd`, served locally |
 
-## Sender flow
-
-1. Read the input file or stdin. Inputs over 16 MiB (`16777216` bytes) are
-   rejected.
-2. Compress the plain bytes as one zstd frame with the content size present.
-3. If a passphrase is configured, derive an AES-256-GCM key with
-   PBKDF2-HMAC-SHA256 (600,000 iterations by default, fresh salt and nonce) and
-   encrypt the compressed payload once. The 16-byte GCM tag is stored with the
-   ciphertext.
-4. Split the stored bytes into `k` source blocks of `block_size` bytes. The
-   last block is zero-padded.
-5. Build frames. Even sequence numbers repeat source block
-   `(seq / 2) % k`; odd sequence numbers are XOR combinations chosen by
-   SplitMix64 from the session id and sequence number.
-6. Choose a symbol size from the terminal grid and the requested symbology,
-   encode each frame payload as raw bytes in an Aztec or QR symbol, and render
-   it as terminal text.
-7. Repeat frames at the selected frame rate until interrupted. The sender opens
-   no sockets, starts no subprocesses and keeps no persistent state.
-
-The frame payload is one header (37 bytes unencrypted, 69 bytes encrypted) plus
-one block body. `block_size` is derived so that `header + body` fits the symbol
-byte capacity exactly.
-
-## Receiver flow
-
-1. The browser scans camera frames or a photo with `zxing-wasm`; the PC decoder
-   decodes PNG/JPEG images or raw RGB24 frames with `rxing`. Both accept Aztec
-   and QR symbols and pass the raw symbol bytes to the protocol receiver.
-2. The frame parser validates the magic, version, flags, header length, field
-   bounds, CRC-32 over header prefix and body, a non-zero `compressed_len`
-   bounded by 16 MiB plus 64 KiB framing headroom, and exact
-   `k = ceil(stored_len / block_size)`.
-3. The receiver keeps one equation per unique sequence number for the active
-   session and caps pending equations at `max(2 * k, 1024)`; equations with one
-   unknown are accepted even when the queue is full. Frames from another
-   session, duplicate sequence numbers and inconsistent parameters are handled
-   separately; the receiver can join at any frame because the sender loops
-   frames.
-4. Solved source blocks are peeled from the equation set. Once all `k` blocks
-   are solved, the receiver decrypts (if encrypted), decompresses, checks the
-   plain length and SHA-256 prefix or GCM tag, and only then reports the payload
-   as complete. Once complete, further frames do not change receiver state.
-5. Output is written only after verification. The browser previews the result
-   and offers download or copy; `termbeam-decode` writes output files atomically
-   through a same-directory temporary file (mode `0600` on Unix) or writes to
-   stdout.
+The path of a transfer is described in [How it works](how-it-works.md).
 
 ## Invariants and boundaries
 
@@ -119,7 +73,7 @@ byte capacity exactly.
   changes in `crates/core` and `web/protocol.js`, and test vectors.
 - Symbol or rendering changes belong in `crates/cli/src/symbol.rs` and
   `render.rs`; keep capacity checks exact and cover both Aztec and QR.
-- CLI option changes require updates to `args.rs`, `--help` tests, the README
-  flag tables and the decoder CLI where relevant.
+- CLI option changes require updates to `args.rs`, `--help` tests, the tables in
+  [configuration.md](configuration.md) and the decoder CLI where relevant.
 - Browser changes should keep the page free of network calls and keep the
   vendored libraries local.

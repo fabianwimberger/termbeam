@@ -1,37 +1,71 @@
 ---
 icon: lucide/house
+hide:
+  - navigation
+  - toc
+  - path
 ---
 
-# termbeam
+<div class="hero" markdown>
+<div class="hero__text" markdown>
 
-One-way file transfer from a terminal to a phone or desktop browser over
-animated 2D barcodes.
+# Get a log off a machine with your camera
 
-## Background
+termbeam draws a file as an animated code in the terminal. A phone or desktop browser reads it off the screen, so the two need no network connection to each other.
 
-Getting a log file off a remote host or an air-gapped machine usually needs a
-network path, a shared clipboard or a USB stick. termbeam draws the file as an
-animated Aztec or QR code in the terminal, and a browser camera reads it off the
-screen. The host and the phone need no network connection to each other.
+[Get started](install.md){ .md-button .md-button--primary }
+[How it works](how-it-works.md){ .md-button }
 
-| Desktop | Mobile |
-|---------|--------|
-| <img src="assets/screenshot-desktop.png" alt="Browser receiver on a desktop while scanning" width="620"> | <img src="assets/screenshot-mobile.png" alt="Browser receiver on a phone with the received log" width="220"> |
+</div>
+<div class="hero__media">
+<video class="only-light" src="assets/demo-light.mp4" poster="assets/demo-light-poster.webp" autoplay muted loop playsinline controls aria-label="termbeam draws server.log as an animated Aztec code in a terminal. The receiver page scans it, counts the solved blocks and shows the recovered text"></video>
+<video class="only-dark" src="assets/demo-dark.mp4" poster="assets/demo-dark-poster.webp" autoplay muted loop playsinline controls aria-label="termbeam draws server.log as an animated Aztec code in a terminal. The receiver page scans it, counts the solved blocks and shows the recovered text"></video>
+</div>
+</div>
 
-## Features
+<div class="grid cards" markdown>
 
-- **One-way channel** — the sender only writes to its terminal: no sockets, no subprocesses, no handshake
-- **Survives lost frames** — fountain coding means the camera can join at any point and miss frames
-- **No app** — the receiver is a static page without a backend, and all decoding happens in the browser
-- **Optional encryption** — AES-256-GCM with a PBKDF2 key from a passphrase
-- **Verified output** — CRC-32 per frame, then a SHA-256 prefix or GCM tag over the whole transfer
-- **Fits the terminal** — the code is sized to the window, with an ASCII renderer for limited terminals
-- **PC decoder** — `termbeam-decode` reads screenshots or raw video frames when there is no phone
-- **Debian package** — a `.deb` that can set up a shared passphrase during install
+-   :lucide-arrow-right: **One way only**
+
+    ---
+
+    The sender writes to its terminal and nothing else: no sockets, no subprocesses, no handshake.
+
+-   :lucide-repeat: **Join at any point**
+
+    ---
+
+    Fountain coding lets the camera start late and miss frames.
+
+-   :lucide-smartphone: **No app**
+
+    ---
+
+    The receiver is a static web page, and all decoding happens in the browser.
+
+-   :lucide-lock: **Optional encryption**
+
+    ---
+
+    AES-256-GCM with a PBKDF2 key from your passphrase.
+
+-   :lucide-check-check: **Verified output**
+
+    ---
+
+    A CRC-32 on every frame, then a SHA-256 prefix or GCM tag over the whole transfer.
+
+-   :lucide-maximize: **Fits the terminal**
+
+    ---
+
+    The code is sized to the window, with an ASCII renderer for limited terminals.
+
+</div>
 
 ## Quick start
 
-Build the sender (Rust 1.88 or newer) and start a transfer:
+Build the sender with Rust 1.88 or newer, or take a [release download](install.md).
 
 ```bash
 git clone https://github.com/fabianwimberger/termbeam.git
@@ -42,21 +76,22 @@ cat log.txt | ./target/release/termbeam -     # or read from stdin
 ./target/release/termbeam --encrypt log.txt   # ask for a passphrase first
 ```
 
-Open the hosted receiver at <https://fabianwimberger.github.io/termbeam/> and
-tap **Start camera**. See [Guide](guide.md) for building, the transfer steps,
-the PC decoder and the Debian package.
+Open the [hosted receiver](https://fabianwimberger.github.io/termbeam/) and tap **Start camera**.
 
-## Documentation
+!!! warning "Anyone who sees the screen can read it"
 
-- [Guide](guide.md) — architecture overview, building, a transfer step by step, PC decoder and limitations
-- [Configuration](configuration.md) — sender flags and passphrase config files
-- [Terminal compatibility](terminal.md) — supported terminals, auto sizing, relays and troubleshooting
-- [Security and threat model](security.md) — what encryption protects, limits and read-only sender claims
-- [FAQ](faq.md) — common questions about security, limits and hosting
-- [Architecture](architecture.md) — crate layout, modules and data flow
-- [Testing](testing.md) — test suites, headless decoder tests, packaging checks and vectors
-- [Releasing](releasing.md) — versioning, release checklist and package build
-- [Contributing](project/contributing.md) — development setup and pull request process
-- [Licenses](project/licenses.md) — third-party components
-- [Protocol specification](https://github.com/fabianwimberger/termbeam/blob/main/PROTOCOL.md) — v1/v2 wire format, encryption, fountain code and symbols
-- [Security policy](https://github.com/fabianwimberger/termbeam/blob/main/SECURITY.md) — supported versions and private vulnerability reporting
+    Without a passphrase, a recording of the terminal holds the whole file. Use `--encrypt` for anything sensitive. See [Security](security.md).
+
+## A closer look
+
+=== "Received on a phone"
+
+    ![The receiver on a phone after a transfer: the scanned code, a full progress bar and the recovered log](assets/phone-light.webp#only-light){ .phone }
+    ![The receiver on a phone after a transfer: the scanned code, a full progress bar and the recovered log](assets/phone-dark.webp#only-dark){ .phone }
+
+=== "Scanning on a desktop"
+
+    ![The receiver on a desktop with the code in the camera view and 8 of 18 blocks solved](assets/desktop-light.webp#only-light)
+    ![The receiver on a desktop with the code in the camera view and 8 of 18 blocks solved](assets/desktop-dark.webp#only-dark)
+
+<p class="fine">Screenshots show a generated log, fed to the page through a simulated camera.</p>

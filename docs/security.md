@@ -14,6 +14,8 @@ The protocol and implementation have not been independently audited. The code
 uses standard primitives (RustCrypto AES-GCM and PBKDF2 on the sender and
 decoder side, WebCrypto in the browser, `zxing-wasm` and `fzstd` for browser
 decoding), but the framing, fountain code and integration are project code.
+Report problems privately as described in
+[SECURITY.md](https://github.com/fabianwimberger/termbeam/blob/main/SECURITY.md).
 Treat encrypted transfers as protection against screen observers with a strong
 passphrase, not as a replacement for an audited secure channel for high-risk
 data.
@@ -80,71 +82,33 @@ What it does not protect against:
 
 - Anyone with access to the passphrase, the sender input file, the decrypted
   output, a receiver screen, or root access on the sender or receiver.
-- Weak or reused passphrases: PBKDF2 slows guessing but does not make a short
-  password strong. Use a high-entropy passphrase.
+- Weak or reused passphrases: they can be guessed offline from a recording.
+  PBKDF2 slows guessing but does not make a short password strong. Use a high-entropy passphrase.
 - A compromised sender, receiver, browser, or terminal renderer.
 - Traffic analysis or denial of service: frames can be dropped or the terminal
   can be obscured.
 - Forward secrecy or sender authenticity: there is no key exchange or signature.
   Anyone who knows the passphrase can create valid encrypted frames.
 
-## Configuration and the Linux package
+## Passphrase handling
 
-The Debian/Ubuntu package prompts via debconf for a transfer passphrase. A
-fresh install with no passphrase creates no config file. When a passphrase is
-set (through debconf or `TERMBEAM_PASSWORD`), the package creates the system
-group `termbeam` and writes `/etc/termbeam/termbeam.conf` as `root:termbeam`
-with mode `0640`. Members of the `termbeam` group can read the file and use the
-shared passphrase; add only administrators who should have it (for example
-`sudo usermod -aG termbeam alice`).
-
-The `termbeam` CLI checks `~/.config/termbeam/termbeam.conf` (or
-`$XDG_CONFIG_HOME/termbeam/termbeam.conf`) before the system config, which
-defaults to `/etc/termbeam/termbeam.conf` and can be overridden with
-`TERMBEAM_SYSTEM_CONFIG`. A password in the user config takes precedence and
-the system config is not read; a user config without a password falls back to
-the system config. The config
-contains the passphrase in plain text, so protect it like a credential. Keep
-user config files mode `0600`; the packaged system config uses
-`root:termbeam` mode `0640`, allowing read access to group `termbeam`. Config
-parsing trims unquoted values, treats single-quoted values literally, decodes
-`\\`, `\"`, `\n`, `\r` and `\t` in double-quoted values, and rejects malformed
-quotes or escapes. Avoid exposing passphrases in shell history, command lines,
-logs or world-readable files.
-
-- If a default config exists but cannot be read, the sender exits with an error
-  instead of silently sending plaintext; the error points to `--no-encrypt`
-  for an intentional plaintext transfer.
-- Streaming without a TTY on stdout exits with a not-a-terminal error before
-  prompting for a passphrase, reading input, compressing, or deriving a key;
-  `--info` may still be redirected.
-- `--password-file` and the first line of a password file are read only by the
-  sender. Passphrases are never accepted as command-line arguments, so they do
-  not appear in `ps` output. Environment variables are used only by the
-  installer (`TERMBEAM_PASSWORD`) as a non-interactive preseed alternative; set
-  it without placing the secret in shell history or process listings.
+- Passphrases are never accepted as command-line arguments, so they do not appear in `ps` output.
+- The sender reads them from a config file, a password file or a `/dev/tty` prompt. `--password-file` reads only the first line of the file.
 - Passphrase buffers are zeroized after use.
-- `--no-encrypt` disables encryption even when a config file has a password.
-- A non-empty installer passphrase is stored as `password = "<escaped>"` in
-  `/etc/termbeam/termbeam.conf`; newline and carriage-return passphrases are
-  rejected. `dpkg-reconfigure termbeam` updates the password line while
-  preserving other config lines; an empty answer clears the stored passphrase
-  and removes the file when only comments or blank lines remain. Normal and
-  direct `dpkg -i` upgrades preserve an existing stored password unless a new
-  one is configured; `dpkg-reconfigure termbeam` is needed to change or clear
-  it. Purge removes
-  `/etc/termbeam/termbeam.conf`, purges debconf data and removes an empty
-  `termbeam` group.
-- The CLI opens no network sockets, including when reading config files.
+- A config file holds the passphrase in plain text, so protect it like a credential. See [Configuration](configuration.md#passphrase-config-files) for precedence and the fail-closed rules.
+- The Debian package can store a shared passphrase that members of the `termbeam` group can read. See [Debian package](debian.md#shared-passphrase).
+- Environment variables are used only by the installer (`TERMBEAM_PASSWORD`).
 
-`termbeam-decode` writes output files atomically: it creates a same-directory
-temporary file with `create_new` and a random suffix, mode `0600` on Unix,
-syncs the payload, and renames it into place only after verification. Failed
-writes remove the temporary file and leave an existing target untouched.
+## Output files
+
+`termbeam-decode` writes its output only after verification; see
+[Output file](decoder.md#output-file).
 
 ## Web receiver
 
-`web/` is a static site with no backend and no upload or analytics calls. The
+`web/` is a static site with no backend and no upload or analytics calls. Loading
+the page needs a web server, but the transfer data stays between the terminal
+and the page. The
 vendored barcode decoder (`zxing-wasm`) and zstd decoder (`fzstd`) are served
 from the same origin, not from a CDN.
 
