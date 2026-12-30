@@ -69,15 +69,11 @@ shared across Rust and JavaScript implementations.
 - Symbol or renderer change: test both Aztec and QR and check exact
   fit/capacity errors.
 - Packaging change: run `scripts/test-deb-packaging.sh` and
-  `scripts/build-deb.sh`; verify a fresh install without a passphrase creates no
-  config, a configured passphrase writes `/etc/termbeam/termbeam.conf` as
-  `root:termbeam` mode `0640`, direct `dpkg -i` upgrades preserve an existing
-  password, `dpkg-reconfigure termbeam` preserves other lines and clears the
-  password on an empty answer, and purge removes config, debconf template data
-  and an empty `termbeam` group.
+  `scripts/build-deb.sh`, then check the behavior listed on
+  [Debian package](debian.md).
 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs formatting, clippy, workspace tests, browser
-receiver tests, release builds and the Debian package build on pushes to `main`
-and on pull requests.
+receiver tests, release builds and the Debian package build on pushes and pull
+requests to `main` and `develop`.

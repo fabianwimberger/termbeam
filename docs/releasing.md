@@ -58,12 +58,8 @@ with existing receivers.
   versions against the 2.35 baseline and fails if a binary needs a newer one.
   If the build host changes, also inspect binary symbol versions with
   `readelf --version-info` or `objdump -T` before attaching the `.deb`.
-- Verify the package permissions and lifecycle: a default install with an empty
-  passphrase creates no `/etc/termbeam/termbeam.conf`; a non-empty passphrase
-  creates it as `root:termbeam` mode `0640`; reconfigure preserves other lines
-  and clears the password on an empty answer; normal and direct `dpkg -i`
-  upgrades preserve an existing stored password unless a new one is
-  configured; purge removes config and debconf data.
+- Verify the package permissions and passphrase lifecycle as described on
+  [Debian package](debian.md).
 
 ## Protocol compatibility
 
